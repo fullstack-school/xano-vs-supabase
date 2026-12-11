@@ -2,6 +2,13 @@
   "name": "xano-vs-supabase",
   "title": "Xano vs Supabase for an app your agent builds, with one test suite",
   "article": "https://fullstack.school/xano-vs-supabase/",
-  "measured": { "on": "", "items": [] },
+  "measured": {
+    "on": "10 and 11 Dec 2026 · a Claude Code subagent (Opus 5.5) per backend · @xano/sdk 1.0.36, Xano Engine v0.2.23 · Supabase CLI 3.6.0 · Linux x86_64, Node 24.23.0 · CI on GitHub ubuntu-latest",
+    "items": [
+      { "value": "25 → 27", "label": "of 27 shared tests passed by the Xano version, before it could run the Engine and after its own checks" },
+      { "value": "26 → 27", "label": "of 27 shared tests passed by the Supabase version, first version and after one fix round" },
+      { "value": "7 s vs 22 s", "label": "to start the backend in GitHub Actions: Xano Engine, Supabase on Docker (median of 5 runs)" }
+    ]
+  },
   "tryInXano": false
 }
