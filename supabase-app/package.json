@@ -1,0 +1,16 @@
+{
+  "name": "supabase-app",
+  "scripts": {
+    "start": "supabase start --runtime native",
+    "stop": "supabase stop",
+    "test": "node test/check.mjs"
+  },
+  "type": "module",
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "private": true
+}

@@ -1,0 +1,36 @@
+{
+  "name": "xano-vs-supabase",
+  "private": true,
+  "type": "module",
+  "description": "One spec, built by the same coding agent on Xano and on Supabase, and one shared test suite run against both.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.7"
+  },
+  "scripts": {
+    "xano:start": "npm run --silent xano:deploy --workspace xano-app > /dev/null",
+    "xano:test": "BACKEND=xano node --test --test-concurrency=1 test/expenses.test.ts",
+    "supabase:start": "cd supabase-app && supabase start > /dev/null",
+    "supabase:stop": "cd supabase-app && npx supabase stop",
+    "supabase:test": "BACKEND=supabase node --test --test-concurrency=1 test/expenses.test.ts",
+    "test": "node src/run.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome check --write",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "supabase:reset": "cd supabase-app && supabase db reset > /dev/null"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "postgres": "^4.3.0"
+  },
+  "workspaces": [
+    "xano-app",
+    "supabase-app"
+  ]
+}

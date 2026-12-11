@@ -1,0 +1,31 @@
+{
+  "name": "xano-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "xano:routes": "xanosdk routes ./xano/index.ts --emit xano/routes.gen.ts",
+    "xano:typecheck": "npm run xano:routes && tsc -p xano && tsc -p xano/lambdas",
+    "xano:export": "npm run xano:routes && tsc -p xano && tsc -p xano/lambdas && xanosdk export ./xano/index.ts --out workspace.json",
+    "xano:deploy": "npm run xano:routes && tsc -p xano && tsc -p xano/lambdas && xanosdk deploy ./xano/index.ts --keep-data",
+    "xano:deploy:ephemeral": "npm run xano:routes && tsc -p xano && tsc -p xano/lambdas && xanosdk deploy ./xano/index.ts --ephemeral",
+    "xano:check": "xanosdk routes ./xano/index.ts --emit xano/routes.gen.ts --strict && tsc -p xano && tsc -p xano/lambdas && xanosdk export ./xano/index.ts --check --strict",
+    "xano:test": "xanosdk test run-all"
+  },
+  "dependencies": {
+    "@xano/sdk": ">=1.0.36 <2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "tsx": "^4.19.2",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "xanosdk": {
+    "@xano/sdk": {
+      "engine": "v0.2.23"
+    }
+  }
+}

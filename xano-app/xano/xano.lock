@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "objects": {
+    "app:expenses": {
+      "guid": "bb6b60f6ce8943491120e7c8c74cc9e4",
+      "canonical": "expenses",
+      "canonical_source": "code"
+    },
+    "dbo:expenses": {
+      "guid": "1ff6b55940d52baa91ceb1e0336d3f5a"
+    },
+    "dbo:users": {
+      "guid": "157d4a98d979cf04b9ccdb98dfc15229"
+    },
+    "function:check_date": {
+      "guid": "82c37a5b91f2d47993165ec0e9069556"
+    },
+    "function:month_range": {
+      "guid": "b633bc4e87e47cfe3fa41a88faeac682"
+    },
+    "query:expenses|DELETE|expenses/{expense_id}": {
+      "guid": "2235f1989a411b4e149596359fa5012c"
+    },
+    "query:expenses|GET|auth/me": {
+      "guid": "7b80cf2dc5a6e07bf68f66427aea209f"
+    },
+    "query:expenses|GET|expenses": {
+      "guid": "7d4682f7d14666fa226bd81c0b252447"
+    },
+    "query:expenses|GET|expenses/{expense_id}": {
+      "guid": "f4abd6f7b549533299a2608ea86869de"
+    },
+    "query:expenses|GET|summary": {
+      "guid": "3daccc3e2f19a5d456246b2fe8052979"
+    },
+    "query:expenses|PATCH|expenses/{expense_id}": {
+      "guid": "198a26ced1d01268a08f6fef93a44fe7"
+    },
+    "query:expenses|POST|auth/login": {
+      "guid": "8a6b29df5be9531e79d70c5e33cdc8bf"
+    },
+    "query:expenses|POST|auth/signup": {
+      "guid": "7d9a9d96f257fae5a9880543e3af1af0"
+    },
+    "query:expenses|POST|expenses": {
+      "guid": "ca42c30750532968b2a1dad20e4f5c19"
+    }
+  }
+}

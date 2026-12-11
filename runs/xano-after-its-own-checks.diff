@@ -1,0 +1,270 @@
+diff --git a/xano-app/xano/index.ts b/xano-app/xano/index.ts
+index 24b9172..242d8f9 100644
+--- a/xano-app/xano/index.ts
++++ b/xano-app/xano/index.ts
+@@ -3,6 +3,7 @@ import {
+   table,
+   apiGroup,
+   query,
++  defineFunction,
+   f,
+   input,
+   s,
+@@ -45,6 +46,7 @@ const users = table({
+ 
+ const CURRENCIES = ["USD", "EUR", "GBP"] as const;
+ 
++// #region table
+ const expenses = table({
+   name: "expenses",
+   schema: {
+@@ -67,6 +69,7 @@ const expenses = table({
+     },
+   ],
+ });
++// #endregion
+ 
+ // ── API group ────────────────────────────────────────────────────────────────
+ 
+@@ -177,6 +180,81 @@ const me = query({
+   response: { id: ref("user.id"), email: ref("user.email") },
+ });
+ 
++// ── Shared validation ────────────────────────────────────────────────────────
++
++/**
++ * A real calendar date in `YYYY-MM-DD`. `input.date` coerces instead of refusing
++ * ("yesterday" binds today, 2026-02-30 rolls over to 2026-03-02), so dates come
++ * in as text and must survive a round trip through a timestamp unchanged.
++ */
++const checkDate = defineFunction({
++  name: "check_date",
++  input: { value: input.text({ required: true, methods: ["trim"] }) },
++  stack: [
++    s.precondition({
++      expr: expr(
++        withFilters(c.regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/), fl.regex_test(inp("value"))),
++        "=",
++        c.bool(true),
++      ),
++      error: c.text("spent_on must be a date, YYYY-MM-DD."),
++      error_type: "badrequest",
++    }),
++    s.set_var(
++      "normalized",
++      withFilters(inp("value"), fl.to_epochms("UTC"), fl.epochms_date("Y-m-d", "UTC")),
++    ),
++    s.precondition({
++      expr: expr(ref("normalized"), "===", inp("value")),
++      error: c.text("spent_on must be a date, YYYY-MM-DD."),
++      error_type: "badrequest",
++    }),
++  ],
++  response: inp("value"),
++  tests: [
++    { name: "accepts a real date", input: { value: c.text("2024-02-29") }, expect: [expect.to_equal(resp(), c.text("2024-02-29"))] },
++    { name: "refuses February 30", input: { value: c.text("2026-02-30") }, expect: [expect.to_throw(c.text("YYYY-MM-DD"))] },
++    { name: "refuses a word", input: { value: c.text("yesterday") }, expect: [expect.to_throw(c.text("YYYY-MM-DD"))] },
++  ],
++});
++
++/** `YYYY-MM` → the first day of that month and of the next, as `YYYY-MM-DD`. */
++const monthRange = defineFunction({
++  name: "month_range",
++  input: { month: input.text({ required: true, methods: ["trim"] }) },
++  stack: [
++    s.precondition({
++      expr: expr(
++        withFilters(c.regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/), fl.regex_test(inp("month"))),
++        "=",
++        c.bool(true),
++      ),
++      error: c.text("month must be YYYY-MM."),
++      error_type: "badrequest",
++    }),
++    s.set_var("start", withFilters(inp("month"), fl.concat("-01"))),
++    s.set_var(
++      "end",
++      withFilters(
++        ref("start"),
++        fl.to_epochms("UTC"),
++        fl.epochms_transform("+1 month", "UTC"),
++        fl.epochms_date("Y-m-d", "UTC"),
++      ),
++    ),
++  ],
++  response: { start: ref("start"), end: ref("end") },
++  tests: [
++    {
++      name: "december rolls into the next year",
++      input: { month: c.text("2026-12") },
++      expect: [expect.to_equal(resp("start"), c.text("2026-12-01")), expect.to_equal(resp("end"), c.text("2027-01-01"))],
++    },
++    { name: "refuses month 13", input: { month: c.text("2026-13") }, expect: [expect.to_throw(c.text("YYYY-MM"))] },
++    { name: "refuses a one-digit month", input: { month: c.text("2026-3") }, expect: [expect.to_throw(c.text("YYYY-MM"))] },
++  ],
++});
++
+ // ── Expenses ─────────────────────────────────────────────────────────────────
+ 
+ /** A whole number from 1 to MAX_AMOUNT; `amount_cents` arrives as a decimal so 1.5 is refused, not floored. */
+@@ -221,6 +299,7 @@ const noteCheck = (name: string) =>
+     error_type: "badrequest",
+   });
+ 
++// #region createExpense
+ const createExpense = query({
+   name: "expenses",
+   verb: "POST",
+@@ -231,17 +310,13 @@ const createExpense = query({
+     currency: input.enum(CURRENCIES, { required: true }),
+     category: input.text({ required: true, methods: ["trim"] }),
+     note: input.text({ nullable: true }),
+-    spent_on: input.date({ required: true, nullable: false }),
++    spent_on: input.text({ required: true }),
+   },
+   stack: [
+     ...amountChecks("amount_cents"),
+     ...categoryChecks("category"),
+     noteCheck("note"),
+-    s.precondition({
+-      expr: expr(inp("spent_on"), "!=", c.null()),
+-      error: c.text("spent_on is required (YYYY-MM-DD)."),
+-      error_type: "badrequest",
+-    }),
++    s.function.run({ fn: checkDate, input: { value: inp("spent_on") }, as: "spent_on" }),
+     s.db.add({
+       table: expenses,
+       row: {
+@@ -250,13 +325,14 @@ const createExpense = query({
+         currency: inp("currency"),
+         category: inp("category"),
+         note: inp("note"),
+-        spent_on: inp("spent_on"),
++        spent_on: ref("spent_on"),
+       },
+       as: "expense",
+     }),
+   ],
+   response: ref("expense"),
+ });
++// #endregion
+ 
+ const listExpenses = query({
+   name: "expenses",
+@@ -321,20 +397,28 @@ const updateExpense = query({
+     currency: input.enum(CURRENCIES, { nullable: true }),
+     category: input.text({ nullable: true, methods: ["trim"] }),
+     note: input.text({ nullable: true }),
+-    spent_on: input.date({ nullable: true }),
++    spent_on: input.text({ nullable: true }),
+   },
+   stack: [
+     s.db.get({ table: expenses, fieldValue: inp("expense_id"), as: "expense" }),
+     ...guard.owner("expense", "user_id"),
++    // #region updateChecks
++    // Strict !==: the loose != treats 0 and "" as null and would skip the checks.
+     s.conditional({
+-      when: expr(inp("amount_cents"), "!=", c.null()),
++      when: expr(inp("amount_cents"), "!==", c.null()),
+       then: [...amountChecks("amount_cents")],
+     }),
+     s.conditional({
+-      when: expr(inp("category"), "!=", c.null()),
++      when: expr(inp("category"), "!==", c.null()),
+       then: [...categoryChecks("category")],
+     }),
+     noteCheck("note"),
++    s.set_var("spent_on", ref("expense.spent_on")),
++    s.conditional({
++      when: expr(inp("spent_on"), "!==", c.null()),
++      then: [s.function.run({ fn: checkDate, input: { value: inp("spent_on") }, as: "spent_on" })],
++    }),
++    // #endregion
+     // An omitted field keeps its stored value; user_id is never written.
+     s.db.edit({
+       table: expenses,
+@@ -348,7 +432,7 @@ const updateExpense = query({
+         currency: withFilters(inp("currency"), fl.first_notnull(ref("expense.currency"))),
+         category: withFilters(inp("category"), fl.first_notnull(ref("expense.category"))),
+         note: withFilters(inp("note"), fl.first_notnull(ref("expense.note"))),
+-        spent_on: withFilters(inp("spent_on"), fl.first_notnull(ref("expense.spent_on"))),
++        spent_on: ref("spent_on"),
+       },
+       as: "updated",
+     }),
+@@ -375,33 +459,15 @@ const summary = query({
+   verb: "GET",
+   apiGroup: api,
+   auth: users,
+-  input: { month: input.text({ required: true, methods: ["trim"] }) },
++  input: { month: input.text({ required: true }) },
+   stack: [
+-    s.precondition({
+-      expr: expr(
+-        withFilters(c.regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/), fl.regex_test(inp("month"))),
+-        "=",
+-        c.bool(true),
+-      ),
+-      error: c.text("month must be YYYY-MM."),
+-      error_type: "badrequest",
+-    }),
+-    s.set_var("start", withFilters(inp("month"), fl.concat("-01"))),
+-    s.set_var(
+-      "end",
+-      withFilters(
+-        ref("start"),
+-        fl.to_epochms("UTC"),
+-        fl.epochms_transform("+1 month", "UTC"),
+-        fl.epochms_date("Y-m-d", "UTC"),
+-      ),
+-    ),
++    s.function.run({ fn: monthRange, input: { month: inp("month") }, as: "range" }),
+     s.db.query({
+       table: expenses,
+       where: [
+         expr(col("user_id"), "=", auth("id")),
+-        expr(col("spent_on"), ">=", ref("start")),
+-        expr(col("spent_on"), "<", ref("end")),
++        expr(col("spent_on"), ">=", ref("range.start")),
++        expr(col("spent_on"), "<", ref("range.end")),
+       ],
+       returnType: "aggregate",
+       aggregate: {
+@@ -418,18 +484,12 @@ const summary = query({
+     }),
+   ],
+   response: ref("rows"),
+-  tests: [
+-    {
+-      name: "refuses a malformed month",
+-      input: { month: c.text("2026-13") },
+-      expect: [expect.to_throw(c.text("YYYY-MM"))],
+-    },
+-  ],
+ });
+ 
+ export default workspace("xano-app")
+   .registerTables([users, expenses])
+   .registerApiGroups([api])
++  .registerFunctions([checkDate, monthRange])
+   .registerQueries([
+     signup,
+     login,
+diff --git a/xano-app/xano/xano.lock b/xano-app/xano/xano.lock
+index 8e87c5c..7fb568d 100644
+--- a/xano-app/xano/xano.lock
++++ b/xano-app/xano/xano.lock
+@@ -12,6 +12,12 @@
+     "dbo:users": {
+       "guid": "157d4a98d979cf04b9ccdb98dfc15229"
+     },
++    "function:check_date": {
++      "guid": "82c37a5b91f2d47993165ec0e9069556"
++    },
++    "function:month_range": {
++      "guid": "b633bc4e87e47cfe3fa41a88faeac682"
++    },
+     "query:expenses|DELETE|expenses/{expense_id}": {
+       "guid": "2235f1989a411b4e149596359fa5012c"
+     },

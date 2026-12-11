@@ -1,0 +1,37 @@
+{
+  "agent": "A fresh Claude Code subagent (general-purpose, Claude Opus 5.5) per backend, the same prompt, spec/APP.md plus that backend's interface file",
+  "ranOn": "2026-12-10 and 2026-12-11, a Linux x86_64 pod (8 vCPU, 31 GB), Node 24.23.0, @xano/sdk 1.0.36 with Xano Engine v0.2.23, Supabase CLI 3.6.0 (native runtime, Postgres 17.12)",
+  "suite": "test/expenses.test.ts, 27 tests the agents never saw",
+  "xano": {
+    "firstVersion": {
+      "toolCalls": 26,
+      "seconds": 174,
+      "ranItsBackend": false,
+      "why": "the Xano Engine asks for its license to be accepted before it first starts; the agent left that to the owner",
+      "passed": 25,
+      "failed": ["a date that is not a date is refused", "an invalid change is refused and changes nothing"]
+    },
+    "afterItsOwnChecks": {
+      "toolCalls": 7,
+      "seconds": 82,
+      "passed": 27,
+      "diff": "runs/xano-after-its-own-checks.diff"
+    }
+  },
+  "supabase": {
+    "firstVersion": {
+      "toolCalls": 16,
+      "seconds": 236,
+      "ranItsBackend": true,
+      "passed": 26,
+      "failed": ["a date that is not a date is refused"]
+    },
+    "fixRound1": {
+      "toolCalls": 6,
+      "seconds": 163,
+      "given": "the failing test's name and message",
+      "passed": 27,
+      "diff": "runs/supabase-fix-round-1.diff"
+    }
+  }
+}

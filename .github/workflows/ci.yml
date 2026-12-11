@@ -1,0 +1,62 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  # Each backend runs inside the runner: no Xano or Supabase account, no secrets.
+  # Starting the backend and running the shared suite are separate steps, so each is timed on its own.
+  xano:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start the backend (Xano Engine)
+        # The repo's owner accepted the Xano Engine license for this CI
+        # (https://docs.xano.com/legal/studio-and-engine-license).
+        env:
+          XANO_ENGINE_ACCEPT_LICENSE: 'yes'
+        run: npm run xano:start
+      - name: Run the shared tests
+        run: npm run xano:test
+
+  supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start the backend (Supabase local stack, Docker)
+        run: cd supabase-app && npx supabase start --runtime docker > /dev/null
+      - name: Run the shared tests
+        run: npm run supabase:test
+
+  supabase-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start the backend (Supabase local stack, native runtime)
+        run: cd supabase-app && npx supabase start --runtime native > /dev/null
+      - name: Run the shared tests
+        run: npm run supabase:test
+
+  # The fullstack.school README standard: types, Biome, npm test (the Supabase half: this job doesn't accept
+  # the Xano license), every README command, and includes that match the code.
+  readme:
+    permissions:
+      contents: read
+      issues: write
+    uses: fullstack-school/example-kit/.github/workflows/check.yml@v1
