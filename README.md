@@ -76,7 +76,7 @@ Each backend sits behind one small adapter (`test/backends/`), so the same file 
 | `runs/` | The recorded run and the two diffs from first version to green |
 | `src/run.ts` | `npm test`: start each backend, run the suite |
 
-The Supabase agent changed two settings in `supabase/config.jsonc` (`max_rows` to 100, `minimum_password_length` to 8). That file configures the local stack. A hosted project gets them from `supabase config push`, not from the migrations, so a deploy that only runs migrations leaves them at 1,000 rows and 6 characters.
+The Supabase agent changed two settings in `supabase/config.jsonc` (`max_rows` to 100, `minimum_password_length` to 8). That file configures the local stack. A hosted project gets them from `supabase config push`, not from the migrations, so a deploy that only runs migrations leaves the hosted project on its own settings (`supabase init` writes 1,000 rows and 6 characters).
 
 ## What the tests prove
 
