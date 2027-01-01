@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
-    "postgres": "^4.3.0"
+    "postgres": "^4.4.0"
   },
   "workspaces": [
     "xano-app",
