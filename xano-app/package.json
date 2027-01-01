@@ -13,7 +13,7 @@
     "xano:test": "xanosdk test run-all"
   },
   "dependencies": {
-    "@xano/sdk": ">=1.0.36 <2.0.0"
+    "@xano/sdk": "^1.0.39"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
