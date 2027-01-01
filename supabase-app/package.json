@@ -7,7 +7,7 @@
   },
   "type": "module",
   "devDependencies": {
-    "supabase": "^3.6.0"
+    "supabase": "^3.8.0"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0"
