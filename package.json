@@ -21,9 +21,9 @@
     "supabase:reset": "cd supabase-app && supabase db reset > /dev/null"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.12",
     "@types/node": "24.19.4",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
